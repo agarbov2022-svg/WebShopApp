@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
+using WebShopApp.Core.Contracts;
+using WebShopApp.Core.Services;
 using WebShopApp.Ifrastrucure.Data;
 using WebShopApp.Infrastructure.Data.Domain;
+using WebShopApp.Infrastructure.Data.Infrastructure;
 
 namespace WebShopApp2026
 {
@@ -15,7 +18,8 @@ namespace WebShopApp2026
             // Add services to the container.
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseSqlServer(connectionString));
+                options.UseLazyLoadingProxies().
+                UseSqlServer(connectionString));
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
             builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
@@ -26,12 +30,17 @@ namespace WebShopApp2026
                 options.Password.RequireDigit = false;
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequiredLength = 5;
-            })
-                .AddEntityFrameworkStores<ApplicationDbContext>();
+            }).
+            AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<ApplicationDbContext>();
+                
             builder.Services.AddControllersWithViews();
 
-            var app = builder.Build();
+            builder.Services.AddTransient<ICategoryService, CategoryService>();
+            builder.Services.AddTransient<IBrandService, BrandService>();
 
+            var app = builder.Build();
+            app.PrepareDatabase();
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
